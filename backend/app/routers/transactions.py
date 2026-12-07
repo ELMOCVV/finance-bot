@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, and_
@@ -26,6 +26,13 @@ async def _get_user_transaction(transaction_id: int, user_id: int, db: AsyncSess
     return tx
 
 
+def _naive_utc(dt: Optional[datetime]) -> Optional[datetime]:
+    """Колонка date — TIMESTAMP без таймзони (UTC); asyncpg не приймає aware-значення."""
+    if dt is not None and dt.tzinfo is not None:
+        return dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt
+
+
 @router.get("/", response_model=list[TransactionResponse])
 async def list_transactions(
     user_id: int = Depends(get_user_id),
@@ -39,6 +46,7 @@ async def list_transactions(
     db: AsyncSession = Depends(get_db),
 ):
     """Список транзакцій користувача з фільтрацією."""
+    date_from, date_to = _naive_utc(date_from), _naive_utc(date_to)
     filters = [Transaction.user_id == user_id]
     if type:
         filters.append(Transaction.type == type)

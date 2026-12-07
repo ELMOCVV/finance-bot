@@ -92,6 +92,10 @@ def test_api_requires_auth(monkeypatch):
         r = client.get("/api/v1/transactions/", params={"date_from": since},
                        headers={"X-Telegram-Init-Data": make_init_data(111)})
         assert [t["description"] for t in r.json()] == ["кофе"]
+        # дата з таймзоною (Dashboard шле toISOString() з «Z»)
+        r = client.get("/api/v1/transactions/", params={"date_from": since + "+02:00"},
+                       headers={"X-Telegram-Init-Data": make_init_data(111)})
+        assert [t["description"] for t in r.json()] == ["кофе"]
 
         # невідомий користувач Telegram
         assert client.get("/api/v1/transactions/",
