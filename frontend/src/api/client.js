@@ -7,3 +7,10 @@ export const api = axios.create({
   timeout: 10_000,
   headers: { 'Content-Type': 'application/json' },
 })
+
+// Авторизация: бэкенд проверяет подпись Telegram initData
+api.interceptors.request.use((config) => {
+  const initData = window.Telegram?.WebApp?.initData
+  if (initData) config.headers['X-Telegram-Init-Data'] = initData
+  return config
+})

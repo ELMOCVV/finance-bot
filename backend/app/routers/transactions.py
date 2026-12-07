@@ -3,7 +3,9 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
+from app.auth import get_user_id
 from app.database import get_db
 from app.models import Transaction, Account
 from app.schemas.transaction import TransactionCreate, TransactionUpdate, TransactionResponse
@@ -26,8 +28,8 @@ async def _get_user_transaction(transaction_id: int, user_id: int, db: AsyncSess
 
 @router.get("/", response_model=list[TransactionResponse])
 async def list_transactions(
-    user_id: int = Query(...),
-    limit: int = Query(50, le=200),
+    user_id: int = Depends(get_user_id),
+    limit: int = Query(50, le=2000),
     offset: int = Query(0),
     type: Optional[str] = Query(None),
     account_id: Optional[int] = Query(None),
@@ -52,16 +54,26 @@ async def list_transactions(
     result = await db.execute(
         select(Transaction)
         .where(and_(*filters))
-        .order_by(Transaction.date.desc())
+        .options(selectinload(Transaction.category), selectinload(Transaction.account))
+        .order_by(Transaction.date.desc(), Transaction.id.desc())
         .limit(limit)
         .offset(offset)
     )
-    return result.scalars().all()
+    items = []
+    for tx in result.scalars().all():
+        item = TransactionResponse.model_validate(tx)
+        if tx.category:
+            item.category_name = tx.category.name
+            item.category_icon = tx.category.icon
+        if tx.account:
+            item.account_name = tx.account.name
+        items.append(item)
+    return items
 
 
 @router.post("/", response_model=TransactionResponse, status_code=201)
 async def create_transaction(
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     payload: TransactionCreate = ...,
     db: AsyncSession = Depends(get_db),
 ):
@@ -91,7 +103,7 @@ async def create_transaction(
 @router.get("/{transaction_id}", response_model=TransactionResponse)
 async def get_transaction(
     transaction_id: int,
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     db: AsyncSession = Depends(get_db),
 ):
     return await _get_user_transaction(transaction_id, user_id, db)
@@ -100,7 +112,7 @@ async def get_transaction(
 @router.patch("/{transaction_id}", response_model=TransactionResponse)
 async def update_transaction(
     transaction_id: int,
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     payload: TransactionUpdate = ...,
     db: AsyncSession = Depends(get_db),
 ):
@@ -115,7 +127,7 @@ async def update_transaction(
 @router.delete("/{transaction_id}", status_code=204)
 async def delete_transaction(
     transaction_id: int,
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     db: AsyncSession = Depends(get_db),
 ):
     tx = await _get_user_transaction(transaction_id, user_id, db)

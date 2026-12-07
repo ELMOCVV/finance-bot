@@ -11,6 +11,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.types import MenuButtonWebApp, WebAppInfo
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
@@ -70,6 +71,13 @@ async def bot_startup() -> None:
     """Викликається з lifespan FastAPI при старті."""
     from bot.scheduler import setup_scheduler
     setup_scheduler(bot).start()
+    if settings.MINI_APP_URL:
+        try:
+            await bot.set_chat_menu_button(
+                menu_button=MenuButtonWebApp(text="Приложение", web_app=WebAppInfo(url=settings.MINI_APP_URL)),
+            )
+        except Exception as exc:
+            logger.error("set_chat_menu_button FAILED: %s", exc)
     if not settings.WEBHOOK_URL:
         logger.warning("WEBHOOK_URL не вказано — webhook не встановлено.")
         return

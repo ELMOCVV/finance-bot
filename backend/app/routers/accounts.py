@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import get_user_id
 from app.database import get_db
 from app.models import Account, Transaction
 from app.schemas.account import AccountCreate, AccountUpdate, AccountResponse, AdjustBalanceRequest
@@ -24,7 +25,7 @@ async def _get_user_account(account_id: int, user_id: int, db: AsyncSession) -> 
 
 @router.get("/", response_model=list[AccountResponse])
 async def list_accounts(
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(select(Account).where(Account.user_id == user_id))
@@ -33,7 +34,7 @@ async def list_accounts(
 
 @router.post("/", response_model=AccountResponse, status_code=201)
 async def create_account(
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     payload: AccountCreate = ...,
     db: AsyncSession = Depends(get_db),
 ):
@@ -55,7 +56,7 @@ async def create_account(
 @router.get("/{account_id}", response_model=AccountResponse)
 async def get_account(
     account_id: int,
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     db: AsyncSession = Depends(get_db),
 ):
     return await _get_user_account(account_id, user_id, db)
@@ -64,7 +65,7 @@ async def get_account(
 @router.patch("/{account_id}", response_model=AccountResponse)
 async def update_account(
     account_id: int,
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     payload: AccountUpdate = ...,
     db: AsyncSession = Depends(get_db),
 ):
@@ -87,7 +88,7 @@ async def update_account(
 @router.post("/{account_id}/adjust-balance", response_model=AccountResponse)
 async def adjust_balance(
     account_id: int,
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     payload: AdjustBalanceRequest = ...,
     db: AsyncSession = Depends(get_db),
 ):
@@ -127,7 +128,7 @@ async def adjust_balance(
 @router.delete("/{account_id}", status_code=204)
 async def delete_account(
     account_id: int,
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     db: AsyncSession = Depends(get_db),
 ):
     account = await _get_user_account(account_id, user_id, db)

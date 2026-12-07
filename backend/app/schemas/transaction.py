@@ -38,5 +38,12 @@ class TransactionResponse(BaseModel):
     description: Optional[str] = None
     date: datetime
     source: str = "manual"
+    merchant: Optional[str] = None
+    card: Optional[str] = None
+    status: str = "confirmed"
+    # Заповнюються лише в списку (GET /transactions/)
+    category_name: Optional[str] = None
+    category_icon: Optional[str] = None
+    account_name: Optional[str] = None
 
     model_config = {"from_attributes": True}

@@ -1,5 +1,7 @@
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+
+from app.config import settings
 
 CURRENCY_FLAGS: dict[str, str] = {
     "UAH": "🇺🇦", "USD": "🇺🇸", "USDT": "💵",
@@ -27,6 +29,8 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
         InlineKeyboardButton(text="🔄 Перевод",   callback_data="menu:transfer"),
         InlineKeyboardButton(text="💼 Финансист", callback_data="menu:advisor"),
     )
+    if settings.MINI_APP_URL:
+        b.row(InlineKeyboardButton(text="📱 Приложение", web_app=WebAppInfo(url=settings.MINI_APP_URL)))
     b.row(InlineKeyboardButton(text="⚙️ Меню", callback_data="menu:settings"))
     return b.as_markup()
 

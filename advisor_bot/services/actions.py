@@ -352,6 +352,7 @@ async def execute(user_id: int, prepared: dict) -> tuple[str | None, str | None]
             resp = await client.request(
                 prepared["method"], url,
                 params={"user_id": user_id}, json=prepared["payload"],
+                headers={"X-Internal-Token": settings.INTERNAL_API_TOKEN},
             )
         if resp.status_code >= 400:
             logger.warning("Advisor action %s failed: %s %s", prepared["tool"], resp.status_code, resp.text[:200])

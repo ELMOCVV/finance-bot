@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import get_user_id
 from app.database import get_db
 from app.models import Category
 from app.schemas.category import CategoryCreate, CategoryUpdate, CategoryResponse
@@ -11,7 +12,7 @@ router = APIRouter(prefix="/categories", tags=["categories"])
 
 @router.get("/", response_model=list[CategoryResponse])
 async def list_categories(
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     type: str | None = Query(None),
     db: AsyncSession = Depends(get_db),
 ):
@@ -24,7 +25,7 @@ async def list_categories(
 
 @router.post("/", response_model=CategoryResponse, status_code=201)
 async def create_category(
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     payload: CategoryCreate = ...,
     db: AsyncSession = Depends(get_db),
 ):
@@ -38,7 +39,7 @@ async def create_category(
 @router.patch("/{category_id}", response_model=CategoryResponse)
 async def update_category(
     category_id: int,
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     payload: CategoryUpdate = ...,
     db: AsyncSession = Depends(get_db),
 ):
@@ -58,7 +59,7 @@ async def update_category(
 @router.delete("/{category_id}", status_code=204)
 async def delete_category(
     category_id: int,
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(

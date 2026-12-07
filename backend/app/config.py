@@ -31,6 +31,13 @@ class Settings(BaseSettings):
     # Базовий URL бекенд-API (Advisor виконує дії через нього).
     # Локально — сам себе; у Railway — внутрішній URL сервісу api.
     BACKEND_URL: str = "http://localhost:8000"
+    # Спільний секрет для викликів API від внутрішніх сервісів (Advisor →
+    # заголовок X-Internal-Token). Порожньо = такі виклики заборонені.
+    INTERNAL_API_TOKEN: str = ""
+
+    # Публічний URL Mini App (фронтенд). Якщо задано — бот ставить кнопку
+    # меню «Приложение», що відкриває його.
+    MINI_APP_URL: str = ""
 
     # Anthropic Claude (порожній рядок = AI-виклики повернуть помилку gracefully)
     ANTHROPIC_API_KEY: str = ""

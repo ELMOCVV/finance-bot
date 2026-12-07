@@ -2,6 +2,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import get_user_id
 from app.database import get_db
 from app.services.analytics_service import analytics_service
 
@@ -10,7 +11,7 @@ router = APIRouter(prefix="/analytics", tags=["analytics"])
 
 @router.get("/summary")
 async def get_summary(
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     month: str = Query(default_factory=lambda: datetime.utcnow().strftime("%Y-%m")),
     db: AsyncSession = Depends(get_db),
 ):
@@ -20,7 +21,7 @@ async def get_summary(
 
 @router.get("/by-category")
 async def get_expenses_by_category(
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     month: str = Query(default_factory=lambda: datetime.utcnow().strftime("%Y-%m")),
     db: AsyncSession = Depends(get_db),
 ):
@@ -30,7 +31,7 @@ async def get_expenses_by_category(
 
 @router.get("/trend")
 async def get_monthly_trend(
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     months: int = Query(6, ge=1, le=24),
     db: AsyncSession = Depends(get_db),
 ):
@@ -40,7 +41,7 @@ async def get_monthly_trend(
 
 @router.get("/budgets")
 async def get_budget_status(
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     month: str = Query(default_factory=lambda: datetime.utcnow().strftime("%Y-%m")),
     db: AsyncSession = Depends(get_db),
 ):

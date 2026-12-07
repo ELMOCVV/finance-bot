@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import get_user_id
 from app.database import get_db
 from app.models import Budget
 from app.schemas.budget import BudgetCreate, BudgetUpdate, BudgetResponse
@@ -11,7 +12,7 @@ router = APIRouter(prefix="/budgets", tags=["budgets"])
 
 @router.get("/", response_model=list[BudgetResponse])
 async def list_budgets(
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     month: str | None = Query(None),
     db: AsyncSession = Depends(get_db),
 ):
@@ -24,7 +25,7 @@ async def list_budgets(
 
 @router.post("/", response_model=BudgetResponse, status_code=201)
 async def create_budget(
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     payload: BudgetCreate = ...,
     db: AsyncSession = Depends(get_db),
 ):
@@ -51,7 +52,7 @@ async def create_budget(
 @router.patch("/{budget_id}", response_model=BudgetResponse)
 async def update_budget(
     budget_id: int,
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     payload: BudgetUpdate = ...,
     db: AsyncSession = Depends(get_db),
 ):
@@ -71,7 +72,7 @@ async def update_budget(
 @router.delete("/{budget_id}", status_code=204)
 async def delete_budget(
     budget_id: int,
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import get_user_id
 from app.database import get_db
 from app.models import Debt, Account, Transaction
 from app.schemas.debt import DebtCreate, DebtUpdate, DebtResponse, DebtPaymentRequest
@@ -14,7 +15,7 @@ router = APIRouter(prefix="/debts", tags=["debts"])
 
 @router.get("/", response_model=list[DebtResponse])
 async def list_debts(
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(select(Debt).where(Debt.user_id == user_id).order_by(Debt.next_payment_date))
@@ -23,7 +24,7 @@ async def list_debts(
 
 @router.post("/", response_model=DebtResponse, status_code=201)
 async def create_debt(
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     payload: DebtCreate = ...,
     db: AsyncSession = Depends(get_db),
 ):
@@ -37,7 +38,7 @@ async def create_debt(
 @router.get("/{debt_id}", response_model=DebtResponse)
 async def get_debt(
     debt_id: int,
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(
@@ -52,7 +53,7 @@ async def get_debt(
 @router.patch("/{debt_id}", response_model=DebtResponse)
 async def update_debt(
     debt_id: int,
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     payload: DebtUpdate = ...,
     db: AsyncSession = Depends(get_db),
 ):
@@ -72,7 +73,7 @@ async def update_debt(
 @router.post("/{debt_id}/payment", response_model=DebtResponse)
 async def pay_debt(
     debt_id: int,
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     payload: DebtPaymentRequest = ...,
     db: AsyncSession = Depends(get_db),
 ):
@@ -121,7 +122,7 @@ async def pay_debt(
 @router.delete("/{debt_id}", status_code=204)
 async def delete_debt(
     debt_id: int,
-    user_id: int = Query(...),
+    user_id: int = Depends(get_user_id),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(
