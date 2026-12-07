@@ -1,0 +1,12 @@
+# Сервис «mini-app» (Root Directory = /frontend): статика Mini App
+# Сборка требует VITE_API_URL (https://<api-домен>/api/v1)
+[build]
+builder = "RAILPACK"
+buildCommand = "npm run build"
+
+[deploy]
+startCommand = "npx vite preview --port $PORT"
+healthcheckPath = "/"
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

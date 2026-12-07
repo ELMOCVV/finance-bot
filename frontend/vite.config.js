@@ -12,6 +12,11 @@ export default defineConfig({
       },
     },
   },
+  // Прод: Railway запускает `vite preview` за своим доменом
+  preview: {
+    host: '0.0.0.0',
+    allowedHosts: true,
+  },
   build: {
     outDir: 'dist',
     sourcemap: false,
