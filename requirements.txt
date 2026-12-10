@@ -30,3 +30,4 @@ python-dotenv==1.0.1
 # Шифрування банківських токенів (Monobank)
 cryptography==44.0.0
 
+tzdata==2025.2

@@ -165,5 +165,16 @@ def setup_scheduler(bot) -> AsyncIOScheduler:
         replace_existing=True,
         misfire_grace_time=300,
     )
-    logger.info("Планувальник налаштовано (підписки щогодини, Monobank-досвірка кожні 20 хв)")
+    # Вечірня звірка витрат з випискою Monobank
+    from apscheduler.triggers.cron import CronTrigger
+    from bot.services.daily_review import KYIV, run_daily_review
+    scheduler.add_job(
+        run_daily_review,
+        trigger=CronTrigger(hour=23, minute=59, timezone=KYIV),
+        args=[bot],
+        id="daily_review",
+        replace_existing=True,
+        misfire_grace_time=1800,
+    )
+    logger.info("Планувальник налаштовано (підписки щогодини, Monobank-досвірка кожні 20 хв, звірка о 23:59)")
     return scheduler

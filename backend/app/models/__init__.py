@@ -12,6 +12,7 @@ from app.models.chat_history import ChatHistory
 from app.models.bank_connection import BankConnection
 from app.models.bank_card import BankCard
 from app.models.wallet import MerchantCategory, WalletCard, WalletPending
+from app.models.bank_review import BankReview
 
 __all__ = [
     "User",
@@ -30,4 +31,5 @@ __all__ = [
     "MerchantCategory",
     "WalletCard",
     "WalletPending",
+    "BankReview",
 ]

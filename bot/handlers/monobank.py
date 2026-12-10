@@ -13,7 +13,7 @@
 """
 import logging
 import time
-from datetime import timezone
+from datetime import datetime, timezone
 from itertools import count
 
 from aiogram import Router, F
@@ -23,7 +23,7 @@ from sqlalchemy import select, and_
 from sqlalchemy.orm import selectinload
 
 from app.database import AsyncSessionLocal
-from app.models import User, Account, Category, Transaction, BankConnection, BankCard
+from app.models import User, Account, Category, Transaction, BankConnection, BankCard, BankReview
 from app.services.exchange_rate_service import exchange_rate_service
 from app.services.monobank_service import (
     monobank_service, currency_alpha, mcc_to_hint, parse_statement_item,
@@ -38,6 +38,7 @@ from bot.keyboards.inline import (
     back_keyboard,
 )
 from bot.services.category_matcher import match_category
+from bot.services.daily_review import mark_instant_decision
 from bot.states import ConnectMonobank
 from bot.utils.fsm_edit import edit_host, HOST_MID_KEY
 from bot.utils.tx_helpers import save_transaction
@@ -504,6 +505,18 @@ async def _process_statement_item(connection_id: int, mono_account_id: str, item
                     user.id, external_id,
                 )
                 return
+            # Вже розібрано вечірньою звіркою або «не враховувати»
+            reviewed = await db.execute(
+                select(BankReview.id).where(
+                    and_(BankReview.user_id == user.id, BankReview.external_id == external_id)
+                )
+            )
+            if reviewed.first():
+                logger.info(
+                    "Monobank item already reviewed — skip (user_id=%s, external_id=%s)",
+                    user.id, external_id,
+                )
+                return
 
         tx_type = parsed["tx_type"]
         cats_res = await db.execute(
@@ -541,6 +554,10 @@ async def _process_statement_item(connection_id: int, mono_account_id: str, item
         "category_id": category_id,
         "category_name": category_name,
         "external_id": external_id,
+        "op_time": (
+            datetime.fromtimestamp(parsed["timestamp"], tz=timezone.utc).replace(tzinfo=None)
+            if parsed.get("timestamp") else None
+        ),
     })
 
     emoji = "➕" if tx_type == "income" else "➖"
@@ -574,6 +591,28 @@ def _pending_to_tx(p: dict) -> dict:
     }
 
 
+async def _save_once(user_id: int, p: dict):
+    """Записує операцію, якщо її ще не записано (звіркою чи іншим confirm-ом)."""
+    if p.get("external_id"):
+        async with AsyncSessionLocal() as db:
+            exists = await db.execute(select(Transaction.id).where(and_(
+                Transaction.user_id == user_id, Transaction.external_id == p["external_id"],
+            )))
+            if exists.first():
+                return None
+            reviewed = (await db.execute(select(BankReview).where(and_(
+                BankReview.user_id == user_id, BankReview.external_id == p["external_id"],
+            )))).scalar_one_or_none()
+            if reviewed and reviewed.status in ("linked", "skipped", "recorded"):
+                return None
+    d = _pending_to_tx(p)
+    if p.get("op_time"):
+        d["date"] = p["op_time"]
+    tx = await save_transaction(user_id, d)
+    await mark_instant_decision(user_id, p, "recorded", tx.id)
+    return tx
+
+
 @router.callback_query(F.data.startswith("mono:ok:"))
 async def mono_confirm_ok(callback: CallbackQuery, db_user: User) -> None:
     pid = callback.data.split(":")[2]
@@ -582,7 +621,11 @@ async def mono_confirm_ok(callback: CallbackQuery, db_user: User) -> None:
         await callback.answer("Операция устарела", show_alert=True)
         return
     _pending.pop(pid, None)
-    tx = await save_transaction(db_user.id, _pending_to_tx(p))
+    tx = await _save_once(db_user.id, p)
+    if tx is None:
+        await callback.message.edit_text("ℹ️ Эта операция уже учтена.", reply_markup=back_keyboard("menu:main"))
+        await callback.answer()
+        return
     await callback.message.edit_text(
         f"✅ <b>Операция Monobank добавлена</b>\n\n"
         f"💵 {tx.amount:.2f} {tx.currency}\n"
@@ -596,7 +639,9 @@ async def mono_confirm_ok(callback: CallbackQuery, db_user: User) -> None:
 @router.callback_query(F.data.startswith("mono:skip:"))
 async def mono_confirm_skip(callback: CallbackQuery, db_user: User) -> None:
     pid = callback.data.split(":")[2]
-    _pending.pop(pid, None)
+    p = _pending.pop(pid, None)
+    if p and p.get("user_id") == db_user.id:
+        await mark_instant_decision(db_user.id, p, "skipped")
     await callback.message.edit_text("🚫 Операция не учтена.", reply_markup=back_keyboard("menu:main"))
     await callback.answer()
 
@@ -640,7 +685,11 @@ async def mono_confirm_set_category(callback: CallbackQuery, db_user: User) -> N
     p["category_id"] = cat.id
     p["category_name"] = cat.name
     _pending.pop(pid, None)
-    tx = await save_transaction(db_user.id, _pending_to_tx(p))
+    tx = await _save_once(db_user.id, p)
+    if tx is None:
+        await callback.message.edit_text("ℹ️ Эта операция уже учтена.", reply_markup=back_keyboard("menu:main"))
+        await callback.answer()
+        return
     await callback.message.edit_text(
         f"✅ <b>Операция Monobank добавлена</b>\n\n"
         f"💵 {tx.amount:.2f} {tx.currency}\n"

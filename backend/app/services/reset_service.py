@@ -14,7 +14,7 @@ from datetime import datetime
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Account, Budget, Goal, Transaction, Transfer, User, WalletPending
+from app.models import Account, BankReview, Budget, Goal, Transaction, Transfer, User, WalletPending
 
 
 @dataclass
@@ -41,6 +41,7 @@ async def reset_user_history(db: AsyncSession, user: User) -> None:
     await db.execute(delete(Transaction).where(Transaction.user_id == uid))
     await db.execute(delete(Transfer).where(Transfer.user_id == uid))
     await db.execute(delete(WalletPending).where(WalletPending.user_id == uid))
+    await db.execute(delete(BankReview).where(BankReview.user_id == uid))
     await db.execute(update(Account).where(Account.user_id == uid).values(balance=0.0))
     await db.execute(update(Budget).where(Budget.user_id == uid).values(spent_amount=0.0))
     await db.execute(update(Goal).where(Goal.user_id == uid).values(current_amount=0.0))

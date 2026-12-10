@@ -54,6 +54,7 @@ def settings_menu_keyboard() -> InlineKeyboardMarkup:
         InlineKeyboardButton(text="🏷 Категории", callback_data="menu:categories"),
     )
     b.row(InlineKeyboardButton(text="🏦 Подключить Monobank", callback_data="mono:menu"))
+    b.row(InlineKeyboardButton(text="🧾 Сверка с банком за сегодня", callback_data="rv:run"))
     b.row(InlineKeyboardButton(text="🧹 Начать с нуля", callback_data="reset:start"))
     b.row(InlineKeyboardButton(text="⬅️ Назад", callback_data="menu:main"))
     return b.as_markup()
@@ -523,4 +524,30 @@ def mono_category_keyboard(categories: list, pid: str) -> InlineKeyboardMarkup:
             callback_data=f"mono:cat:{pid}:{cat.id}",
         ))
     b.row(InlineKeyboardButton(text="🚫 Не учитывать", callback_data=f"mono:skip:{pid}"))
+    return b.as_markup()
+
+
+# ── Щоденна звірка з Monobank ─────────────────────────────────────────────────
+
+def review_keyboard(review_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text="✅ Внести как есть", callback_data=f"rv:ok:{review_id}"),
+            InlineKeyboardButton(text="🏷 Категория", callback_data=f"rv:cats:{review_id}"),
+        ],
+        [
+            InlineKeyboardButton(text="🔁 Уже внёс", callback_data=f"rv:had:{review_id}"),
+            InlineKeyboardButton(text="🚫 Не учитывать", callback_data=f"rv:skip:{review_id}"),
+        ],
+    ])
+
+
+def review_category_keyboard(categories: list, review_id: int) -> InlineKeyboardMarkup:
+    b = InlineKeyboardBuilder()
+    for cat in categories:
+        b.row(InlineKeyboardButton(
+            text=f"{cat.icon or '🏷'} {cat.name}",
+            callback_data=f"rv:cat:{review_id}:{cat.id}",
+        ))
+    b.row(InlineKeyboardButton(text="⬅️ Назад", callback_data=f"rv:back:{review_id}"))
     return b.as_markup()

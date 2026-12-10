@@ -124,9 +124,10 @@ async def save_transaction(user_id: int, d: dict) -> Transaction:
             currency=currency,
             amount_uah=amount_uah,
             description=description,
-            date=datetime.utcnow(),
+            date=d.get("date") or datetime.utcnow(),
             source=d.get("source", "bot_text"),
             external_id=d.get("external_id"),
+            merchant=d.get("merchant"),
         )
         db.add(tx)
 
